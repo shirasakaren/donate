@@ -46,18 +46,19 @@ function render() {
   byId('status').hidden = true;
   document.body.classList.toggle('fixed', fixed);
   byId('payment-layout').hidden = invalid;
+  byId('home-heading').hidden = route.kind !== 'home';
   byId('intro').hidden = fixed;
+  byId('copy-link').hidden = !fixed;
   byId('fixed-back').hidden = !fixed;
   byId('invalid').hidden = !invalid;
   byId('other-payments').hidden = route.kind !== 'home' || !byId('method-list').childElementCount;
   if (invalid) {
-    document.title = 'invalid amount · support ren ♡';
+    document.title = 'Invalid amount · Donate';
     return;
   }
-  document.title = fixed ? formatIdr(route.amount) + ' · support ren ♡' : 'support ren ♡';
-  byId('amount-caption').textContent = fixed ? 'Payment amount' : 'Your choice';
+  document.title = fixed ? formatIdr(route.amount) + ' · Donate' : 'Support Ren';
   byId('payment-title').textContent = fixed ? formatIdr(route.amount) : 'Any amount';
-  byId('payment-instruction').textContent = fixed ? 'The amount is already set in this QR.' : 'Enter the amount in your payment app.';
+  byId('payment-instruction').textContent = fixed ? 'Scan and check the amount before paying.' : 'Scan and enter an amount in your payment app.';
   byId('payment-title').setAttribute('aria-level', fixed ? '1' : '2');
   try {
     renderQr(fixed ? generateQris(route.amount) : STATIC_QRIS, 'QRIS for ' + MERCHANT.name + ', ' + (fixed ? formatIdr(route.amount) : 'any amount'));
@@ -122,7 +123,7 @@ async function copy(text) {
   finally { area.remove(); }
 }
 byId('copy-link').addEventListener('click', async () => {
-  try { await copy(location.origin + location.pathname); setStatus('Link copied ♡'); }
+  try { await copy(location.origin + location.pathname); setStatus('Link copied.'); }
   catch { setStatus('Copy the link from your address bar.'); }
 });
 byId('save-qr').addEventListener('click', () => {
@@ -134,7 +135,7 @@ byId('save-qr').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = url; a.download = 'ren-qris-' + name + '.png'; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setStatus('QR prepared for download ♡');
+    setStatus('Download started.');
   }, 'image/png');
 });
 function renderMethods() {
@@ -142,34 +143,49 @@ function renderMethods() {
   for (const method of paymentMethods) {
     if (!method || typeof method.label !== 'string' || !method.label.trim()) continue;
     const item = document.createElement('article'); item.className = 'method';
-    const title = document.createElement('strong'); title.textContent = method.label; item.append(title);
+    const main = document.createElement('div'); main.className = 'method-main';
+    const heading = document.createElement('div'); heading.className = 'method-heading';
+    if (typeof method.logo === 'string' && /^assets\/logos\/[a-z]+\.svg$/.test(method.logo)) {
+      const logo = document.createElement('img');
+      logo.src = new URL(method.logo, base).href; logo.alt = ''; logo.className = 'coin-logo'; logo.width = 24; logo.height = 24;
+      heading.append(logo);
+    }
+    const title = document.createElement('strong'); title.textContent = method.label; heading.append(title);
+    main.append(heading); item.append(main);
+    const actions = document.createElement('div'); actions.className = 'method-actions';
     if (typeof method.address === 'string' && method.address.trim() && typeof method.network === 'string' && method.network.trim() && !/[<>]/.test(method.address)) {
-      const detail = document.createElement('small'); detail.textContent = method.network; item.append(detail);
-      const code = document.createElement('code'); code.textContent = method.address; item.append(code);
-      const button = document.createElement('button'); button.className = 'outline'; button.type = 'button'; button.textContent = 'Copy address';
-      const note = document.createElement('small'); note.setAttribute('role','status'); note.textContent = 'Use the exact network shown.';
+      const detail = document.createElement('small'); detail.textContent = method.network; heading.append(detail);
+      const code = document.createElement('code'); code.textContent = method.address; main.append(code);
+      const button = document.createElement('button'); button.className = 'secondary'; button.type = 'button'; button.textContent = 'Copy';
+      button.setAttribute('aria-label', 'Copy ' + method.label + ' address');
+      const note = document.createElement('p'); note.className = 'method-status'; note.setAttribute('role','status'); note.hidden = true;
+      const message = text => { note.textContent = text; note.hidden = false; };
       button.addEventListener('click', async () => {
-        try { await copy(method.address); note.textContent = 'Address copied ♡'; }
-        catch { note.textContent = 'Select and copy the address manually.'; }
+        try { await copy(method.address); message('Address copied.'); }
+        catch { message('Select and copy the address manually.'); }
       });
-      const showQr = document.createElement('button'); showQr.className = 'outline'; showQr.type = 'button'; showQr.textContent = 'Show QR'; showQr.setAttribute('aria-expanded','false');
+      const showQr = document.createElement('button'); showQr.className = 'secondary'; showQr.type = 'button'; showQr.textContent = 'QR'; showQr.setAttribute('aria-expanded','false');
+      showQr.setAttribute('aria-label', 'Show ' + method.label + ' QR code');
       const addressQr = document.createElement('canvas'); addressQr.className = 'wallet-qr'; addressQr.hidden = true; addressQr.setAttribute('role','img');
       showQr.addEventListener('click', () => {
         if (!addressQr.hidden) {
-          addressQr.hidden = true; showQr.textContent = 'Show QR'; showQr.setAttribute('aria-expanded','false');
+          addressQr.hidden = true; showQr.textContent = 'QR'; showQr.setAttribute('aria-expanded','false');
+          showQr.setAttribute('aria-label', 'Show ' + method.label + ' QR code');
           return;
         }
         try {
           renderQr(method.address, method.label + ' wallet address on ' + method.network, addressQr);
           addressQr.hidden = false; showQr.textContent = 'Hide QR'; showQr.setAttribute('aria-expanded','true');
-        } catch { note.textContent = 'QR unavailable. Copy the address instead.'; }
+          showQr.setAttribute('aria-label', 'Hide ' + method.label + ' QR code');
+        } catch { message('QR unavailable. Copy the address instead.'); }
       });
-      item.append(button, showQr, note, addressQr);
+      actions.append(button, showQr); item.append(actions, note, addressQr);
     } else if (typeof method.url === 'string') {
       try {
         const url = new URL(method.url);
         if (url.protocol !== 'https:') continue;
-        const link = document.createElement('a'); link.href = url.href; link.textContent = 'Open ↗'; link.rel = 'noopener noreferrer'; item.append(link);
+        const link = document.createElement('a'); link.href = url.href; link.textContent = 'Open ↗'; link.className = 'secondary'; link.rel = 'noopener noreferrer';
+        actions.append(link); item.append(actions);
       } catch { continue; }
     } else continue;
     list.append(item);

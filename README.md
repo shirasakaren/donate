@@ -45,4 +45,4 @@ These QRIS payloads match DANA-issued samples byte-for-byte, but a valid QR or C
 
 ## Third-party code
 
-The local QR generator is Kazuhiko Arase's [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT, vendored from Git blob df13f829bf41f36b82f0ed85751ed3b4c39cfeb8. License: `site/assets/vendor/LICENSE.txt`. No generated illustrations, stock photographs, tracking or remote font dependencies.
+The local QR generator is Kazuhiko Arase's [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT, vendored from Git blob df13f829bf41f36b82f0ed85751ed3b4c39cfeb8. License: `site/assets/vendor/LICENSE.txt`. The QRIS logo and cryptocurrency icons are stored locally in `site/assets/logos/`. See `SOURCES.md` there for source and license details. No generated illustrations, tracking or remote font dependencies.
