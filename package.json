@@ -1,0 +1,12 @@
+{
+  "name": "ren-donate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A static QRIS donation page for Shirasaka Ren",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
