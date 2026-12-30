@@ -15,7 +15,7 @@ function setStatus(message) {
   status.textContent = message;
   if (message) messageTimer = setTimeout(() => { status.hidden = true; }, 5500);
 }
-function renderQr(payload, label) {
+function renderQr(payload, label, target = canvas) {
   // ISO QR encoding, 4-module quiet zone, black on white.
   const qr = window.qrcode(0, 'M');
   qr.addData(payload, 'Byte');
@@ -24,16 +24,16 @@ function renderQr(payload, label) {
   const scale = 12;
   const quiet = 4;
   const size = (count + 2 * quiet) * scale;
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext('2d');
+  target.width = size;
+  target.height = size;
+  const context = target.getContext('2d');
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, size, size);
   context.fillStyle = '#000000';
   for (let y = 0; y < count; y++) for (let x = 0; x < count; x++) {
     if (qr.isDark(y, x)) context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
   }
-  canvas.setAttribute('aria-label', label);
+  target.setAttribute('aria-label', label);
 }
 function render() {
   route = parseRoute(location.pathname, base.pathname);
@@ -152,7 +152,19 @@ function renderMethods() {
         try { await copy(method.address); note.textContent = 'Address copied ♡'; }
         catch { note.textContent = 'Select and copy the address manually.'; }
       });
-      item.append(button, note);
+      const showQr = document.createElement('button'); showQr.className = 'outline'; showQr.type = 'button'; showQr.textContent = 'Show QR'; showQr.setAttribute('aria-expanded','false');
+      const addressQr = document.createElement('canvas'); addressQr.className = 'wallet-qr'; addressQr.hidden = true; addressQr.setAttribute('role','img');
+      showQr.addEventListener('click', () => {
+        if (!addressQr.hidden) {
+          addressQr.hidden = true; showQr.textContent = 'Show QR'; showQr.setAttribute('aria-expanded','false');
+          return;
+        }
+        try {
+          renderQr(method.address, method.label + ' wallet address on ' + method.network, addressQr);
+          addressQr.hidden = false; showQr.textContent = 'Hide QR'; showQr.setAttribute('aria-expanded','true');
+        } catch { note.textContent = 'QR unavailable. Copy the address instead.'; }
+      });
+      item.append(button, showQr, note, addressQr);
     } else if (typeof method.url === 'string') {
       try {
         const url = new URL(method.url);

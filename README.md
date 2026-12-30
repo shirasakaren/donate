@@ -37,7 +37,7 @@ Pushes to main test, build and deploy; pull requests test and build without depl
 
 The static QRIS payload and fixed-amount template are in `site/assets/qris.mjs`; the tests compare against nine DANA-issued QR scans (one static and eight fixed). Do not substitute a different merchant's QR data or change the recipient without revalidating all fixtures. The browser locally encodes QRIS data with a four-module quiet zone.
 
-Optional wallet addresses and HTTPS payment links can be added to `site/assets/payments.mjs`. No unverified wallets or links are displayed. The configuration is public; **never add private keys, seed phrases, tokens, or secrets**. Test each address, network and payment link first.
+The owner-supplied Ethereum, Bitcoin, Solana and TRON mainnet addresses are configured in `site/assets/payments.mjs`, with copy and QR controls. Other HTTPS payment links can also be added here. Address format/checksum validation does not verify control or ownership. The configuration is public; **never add private keys, seed phrases, tokens, or secrets**. Test each address, network and payment link first.
 
 ## Important
 
